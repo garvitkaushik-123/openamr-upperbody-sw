@@ -243,6 +243,7 @@ or `NOT_RUN`, never `PASS`. All skips are conditional on the environment; none m
 | C01, C02, datums revision, SRDF import, merge markers, W02 | an input is absent: a checkout, a pinned upstream, `robot_state_publisher`, a git checkout | A6, counted as skipped by `count_ci_tests.py`. C02 with no `src/upstream/` is the one accepted `SKIP` of an evidence check |
 | actuator ledger comparison (`test_sim_dynamics_profile`) | `config/actuator_ledger.yaml` is not in the tree | A6 |
 | `test_p25_placeholder_material`, `test_sim_spawn_height` | `gz` or the description package is not installed | A6, A7 |
+| `openamrobot_build1_scene` scenarios and vcan tests | the rig is `BLOCKED` (no vcan, devices or ROS); one scenario is an approved expected failure (`scenarios.PARK_XFAIL`, #126), reported as XFAIL | the Build 1 runs; `BLOCKED` and XFAIL are not `PASS` |
 | `openamrobot_openarm_emulator` static and SIL tests | the description package, workflow directory, `xacro` or `numpy` is not beside the package; a SIL launch test reports `BLOCKED` | a full workspace; `BLOCKED` is not `PASS` |
 
 To see what was skipped on a run, read the counts that `count_ci_tests.py` writes to the job summary.
