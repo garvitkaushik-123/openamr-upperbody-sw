@@ -39,11 +39,15 @@ class BaseJointStatesStub(Node):
         self.pub.publish(msg)
 
 
+READY_LINE = "base_joint_states_stub: ready"   # test_base_joint_states_stub_exit.py waits for this line before it signals
+
+
 def main(argv=None):
     """0 when a shutdown (SIGINT or SIGTERM) ends the spin; anything else raises. The RuntimeError is the executor's take racing the signal,
     a shutdown only when the context is closed (the same rule as joint_state_clamp.run)."""
     rclpy.init(args=argv)
     node = BaseJointStatesStub()
+    print(READY_LINE, flush=True)                 # rclpy is initialised and its signal handling is installed: a signal now ends the spin
     try:
         rclpy.spin(node)
     except (KeyboardInterrupt, ExternalShutdownException):
