@@ -59,12 +59,15 @@ in `openAMRobot/.github` (opened by the owner). Simulation only: the physical CT
 
 What the simulated guard implements is not the agreed robot behaviour, and its numbers are not robot limits:
 
-- **Base-stopped thresholds are provisional.** The defaults are 0.01 m/s, 0.01 rad/s, held 0.5 s. The firmware proposal (D14) is
-  0.01 m/s and 0.02 rad/s for 0.5 s. Neither set is authoritative until `openamr-platform-fw#20` decides; then the defaults follow it.
+- **Base-stopped thresholds are provisional.** The defaults are 0.01 m/s, 0.01 rad/s, held 0.5 s. The firmware-side proposal for
+  "stopped" (`openamr-platform-fw` #17, R4, from the #20 discussion) is different in kind: under 1 rpm on both wheel encoders for 500 ms,
+  itself provisional pending owner approval and B5 bench validation. Neither is authoritative; the defaults follow what the firmware
+  owners decide.
 - **Only `park` counts as stowed**, as a conservative interim choice. The robot rule is stowed or carry, but there is no `carry`
   group state in the SRDF yet. When it is added, it goes into `stowed_states`. Tests should not assume that only `park` is stowed.
-- **A hung guard is not covered.** If the process is alive but stops evaluating, `lift_controller` stays as it was. The robot stops on
-  a missing heartbeat (D12); the simulation has no heartbeat. The launch's exit handler covers a guard that dies, not one that hangs.
+- **A hung guard is not covered.** If the process is alive but stops evaluating, `lift_controller` stays as it was. The launch's exit
+  handler covers a guard that dies, not one that hangs. On the robot, the lift permit is proposed to come from the STM32 base controller,
+  with CTL-017 checking it locally (`openamr-platform-fw` #17, R4); the simulation has no such producer.
 - **The guard stops the lift only.** It does not stop the base or the arms; on the robot, other arbitration rules cover those.
 - **Motion does not resume by itself.** Deactivating `lift_controller` cancels its active goal (JointTrajectoryController: "Current
   goal cancelled during deactivate transition"). When the guard activates it again, the controller holds its position, and the lift
