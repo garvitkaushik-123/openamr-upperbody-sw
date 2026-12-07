@@ -11,6 +11,11 @@ the statement spans or in a comment at the end of its last line. A skip is not a
 Recognised: `pytest.skip`, `pytest.importorskip`, `pytest.xfail`, `pytest.mark.skip/skipif/xfail`, `self.skipTest`, `unittest.skip`,
 `unittest.skipIf`, `unittest.skipUnless` and `unittest.expectedFailure` (the last has no reason to carry the number: it needs a comment).
 
+Limits (by design, a first guard): any `#<number>` in the statement counts, so it does not check that the number is the right issue, that the
+issue exists or is open, or that it is repository-qualified. A bare marker such as `pytestmark = pytest.mark.skip` (an assignment, not a call or a
+decorator), `from pytest import skip` (a bare `skip(...)` is treated as a local helper) and `marks=pytest.mark.skip` inside `pytest.param` are not
+caught. Where a skip has its own issue, name that one rather than #16 (the DART joint 4 case is #126).
+
 Exit status: 0 nothing untracked, 1 at least one untracked skip, 2 a file cannot be parsed. No ROS is needed; this checks the text of the tests,
 not their results.
 """
