@@ -5,6 +5,14 @@ All notable changes to this repository. Evidence for the description is static a
 
 ## [Unreleased]
 
+### Changed (6 Dec 2026; simulator branch, step 1 of the integration order on #69)
+
+- main (`e7537f5`) and #104 (xacro from the hash-pinned PyPI wheel 2.1.1, lock mirror of audits `d54dcf3`) merged into the simulator
+  branch. Platform pin unchanged (`8e7a454`).
+- `simulators.yml`: the `mujoco` job installs the pinned ros2-apt-source 1.3.0 (sha256 in `.github/ros2-apt-source.sha256`) before
+  setup-ros, as #119 does for main's workflows, so setup-ros no longer looks the version up through the unauthenticated GitHub API
+  (the 404 that stopped the job on #69 and the pull requests stacked on it).
+
 ### Fixed (23 Nov 2026; PROPOSED, #137: no odometry before the first wheel speed sample; simulation only)
 
 - `base_state_adapter.py`, `odometry.wheel_sample_state`: without a first wheel speed sample the adapter publishes no `/odom`,
@@ -49,6 +57,17 @@ All notable changes to this repository. Evidence for the description is static a
 - `baseline1_gates.allowed_contacts` and `baseline1_strict_verdict.py`: every leg's allowed contacts (count, max force,
   cap, reason) in the record and the summary. Report only, no gate change.
 - `test_baseline1_strict.py`: 5 new tests, 1 updated; 1.2 N in grasp and a touch outside the window fail.
+
+### Changed (21 Nov 2026; simulators, into pull request 69)
+
+- **Review of 6 Dec.** `simulation/tools/self_collision_speed.py` measures steps per second with and without self collision
+  (`mjcf.generate` takes an `overrides` file for it; default unchanged): 1 to 5 % slower with no self contact. The unsupported list has
+  72 entries, not 73 (self collision is modelled). The bounds of the random-configuration test are named as empirical in its message.
+- **Self collision in MuJoCo.** Robot collision geoms now collide with each other, minus the SRDF's disable_collisions pairs
+  (180 excludes, MoveIt's allowed collision matrix) and parent-child pairs. New `contact.mujoco_self_collision` (engine_choice);
+  Gazebo and Isaac keep `common.self_collision` false. Without it 11-12 % of random arm configurations put an arm up to 90 mm
+  inside the column, base or other arm with no contact. All 9 keyframes stay free of self contact; base contact, castor swivel,
+  lift travel and arm holding tests unchanged.
 
 ### Fixed (20 Nov 2026; lift permit waits after a change, review of #94; simulation only)
 
@@ -268,6 +287,18 @@ gripper path). Xacro (pinocchio) and MJCF (MuJoCo) FK agree to 5e-13 mm. Neither
 - **Commanded against actual.** scn03 and scn04 log the trajectory end point against the driver's reading per joint, with
   `*_servo_torque_max` (driver kp times the error) limited to 0.5 N m for required moves. Tests: `test_gravity.py`, `test_command_map.py`.
 
+### Changed (17 Nov 2026; simulators, before merge of pull request 69)
+
+- **Review of 6 Dec.** The datasheet source names the PDF that was read (page 19, SHA-256 recorded), not the product page. The base
+  camera carries the sensor's `resolution` 1280 x 800 (datasheet), and a test checks that 68 degrees vertical gives 94 horizontal.
+- **Base camera.** The MuJoCo `base_camera` moves from `camera_optical_frame` (the legacy `camera_link`, not 2.0 hardware) to
+  `base_camera_color_optical_frame`, the Orbbec Gemini 336L, with fovy 68 degrees from the Gemini 330 Series Datasheet V1.6, Table
+  3-4-5 (was 46.82 from the legacy Gazebo sensor). New override status `datasheet` and a published-document source type in the
+  engine-override schema.
+- **Isaac CI.** The `isaac` job runs only when `ISAAC_GPU_RUNNER` names a GPU runner; without one it is skipped instead of failing
+  on every pull request, and the `mujoco` job (which runs the CPU Isaac checks: import job and USD checker) reports the USD import as
+  BLOCKED in its summary and as a warning annotation. A named runner without a GPU still fails.
+
 ### Changed (15 Nov 2026, 23:59 Kyiv; WS0 repin of the Build 1 scene)
 
 Main `37b93f5` (with #66 in its merged form) merged into this branch. Pins moved: openamr-platform-sw main `0741778` to `69847ab`
@@ -321,6 +352,30 @@ one sensor block of its open #105 (`acc427d`), audits `audit/2026-09-28` at `be1
   arm reach and the grasp fail there. Every lift move over CAN3 is BLOCKED: the runner is slower than the CTL-017 model needs.
   `docs/build1_scene.md` has the numbers and the list of what does not work today.
 - **Docs.** `docs/build1_scene.md`: what is modelled, assumed and not modelled.
+
+### Added (15 Nov 2026; MuJoCo and Isaac Sim representations of the combined model, issue #58)
+
+Base: main `b15bcb6`, stacked on pull request 66 (head `5adeba3`, not merged). Inputs: the digital-twin lock of audits
+`audit/2026-09-28` at `be17653`. Simulation only: no safety logic, no change to kinematics, masses or joint limits. See `docs/simulators.md`.
+
+- **One source for every backend.** `simulation/tools/generate.py` expands `combined_robot.xacro` with `hardware_profile:=gazebo` for
+  `bp000` or `bp050` and checks the SHA-256 against `simulation/expansion_lock.yaml`, a generated mirror of the lock's hashes
+  (`simulation/tools/mirror_lock.py`). A mismatch for the same inputs stops it; unlocked inputs are BLOCKED. Lift positions are joint
+  state (keyframes L1000, L1175, L1350), never arguments. All 18 combined and 3 base hashes of the lock were recomputed and match. At PR 66 head `5adeba3` the description files differ from the lock by a text note, the expansion hashes are the locked ones, and the status says re-lock pending.
+- **MJCF generator.** One body per URDF link and one joint per URDF joint with the same names, full inertials, damping, frictionloss,
+  armature from `openarm_v2.yaml`, collision and visual geometry, cameras, a floor, position actuators for the arm, gripper and lift
+  interfaces and velocity actuators for the wheels, an equality constraint for each finger mimic (SW-09). 73 unsupported semantics are
+  listed in each report. Generated files go to `build/` (new `.gitignore`) and are never committed.
+- **Engine overrides.** New `config/sim_dynamics/engine_overrides.yaml` with schema: MIT gains of openarm_description `14ff67b`, gripper
+  gains of openarm_ros2 `4e837e1`, wheel friction of platform-sw `0741778` (#135), solver values of openarm_mujoco `1daab06`, passive
+  castors, cameras, Isaac importer settings. Not read by xacro, so the expansion is unchanged.
+- **Isaac Sim.** Import job (no GPU), `isaac_generate_usd.py` for Isaac Sim 5.1.0, `check_usd.py` for the USD. BLOCKED without a GPU.
+- **Tests and CI.** New `simulation/tests` (87 tests) and workflow `.github/workflows/simulators.yml`: lock, overrides against their
+  sources, parity (2922 checks per configuration, ten mutation tests), gravity torques against pinocchio, base contacts, castor
+  swivel, lift travel, both arms holding at 750 Hz, SW-09, the arm comparison with openarm_mujoco, the Isaac job and the USD checker.
+- **Findings, not fixed.** The drive wheel collision radius (0.100 m) exceeds the axle height (0.098 m), so the rear castors do not touch
+  the floor in MuJoCo. The openarm base_link CoM signs differ from openarm_mujoco. Updates for the audits register are in
+  `docs/register_updates.csv`.
 
 ### Added (15 Nov 2026; OpenArm software in the loop on virtual CAN)
 
